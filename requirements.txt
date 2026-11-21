@@ -1,0 +1,46 @@
+# Data Science
+pandas<3
+numpy
+scipy
+
+# Data Visualization
+matplotlib
+seaborn
+plotly
+
+# Machine Learning
+scikit-learn
+xgboost
+imbalanced-learn
+shap
+
+# Backend
+fastapi
+uvicorn[standard]
+sqlalchemy
+pymysql
+pydantic
+python-multipart
+
+# Frontend
+streamlit
+
+# MLOps
+mlflow
+joblib
+evidently
+
+# Testing
+pytest
+httpx
+
+# Security
+pwdlib[argon2]
+pyjwt
+python-dotenv
+
+# Notebook
+jupyter
+ipykernel
+
+email-validator
