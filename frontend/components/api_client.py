@@ -57,21 +57,84 @@ def get_user_role(token: str):
 # ==========================================================
 
 def get_customers(token: str):
-    """Retrieve customer records from FastAPI."""
+    """Retrieve all active customers from FastAPI using pagination."""
     try:
-        response = requests.get(
+        all_customers = []
+        current_skip = 0
+        batch_size = 100
+
+        while True:
+            response = requests.get(
+                f"{API_BASE_URL}/customers/",
+                headers={"Authorization": f"Bearer {token}"},
+                params={
+                    "skip": current_skip,
+                    "limit": batch_size
+                },
+                timeout=60
+            )
+
+            if response.status_code == 401:
+                return None, "Session expired. Please log in again."
+
+            if response.status_code != 200:
+                return None, (
+                    f"Unable to retrieve customers "
+                    f"(HTTP {response.status_code}): {response.text}"
+                )
+
+            batch = response.json()
+
+            if not batch:
+                break
+
+            all_customers.extend(batch)
+
+            if len(batch) < batch_size:
+                break
+
+            current_skip += len(batch)
+
+        return all_customers, None
+
+    except requests.RequestException:
+        return None, "Unable to connect to the backend."
+
+
+def create_customer(customer_data: dict, token: str):
+    """
+    Create a new customer and automatically generate
+    a churn prediction through the backend.
+    """
+    try:
+        response = requests.post(
             f"{API_BASE_URL}/customers/",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=30
+            json=customer_data,
+            headers={
+                "Authorization": f"Bearer {token}"
+            },
+            timeout=60
         )
 
-        if response.status_code == 200:
+        if response.status_code == 201:
             return response.json(), None
 
         if response.status_code == 401:
             return None, "Session expired. Please log in again."
 
-        return None, f"Unable to retrieve customers (HTTP {response.status_code})."
+        if response.status_code == 403:
+            return None, "You do not have permission to add customers."
+
+        if response.status_code == 409:
+            return None, "This Customer ID already exists."
+
+        if response.status_code == 422:
+            return None, f"Invalid customer data: {response.text}"
+
+        return None, (
+            f"Unable to create customer (HTTP {response.status_code}): "
+            f"{response.text}"
+        )
 
     except requests.RequestException:
         return None, "Unable to connect to the backend."
@@ -292,7 +355,6 @@ def get_prediction_summary(token: str):
 # PREDICTION ANALYTICS APIs
 # ==========================================================
 
-
 def get_all_predictions(
     token: str,
     risk_level: str = None,
@@ -301,7 +363,6 @@ def get_all_predictions(
     limit: int = 500
 ):
     """Retrieve all prediction records using pagination."""
-
     try:
         all_predictions = []
         current_skip = skip
